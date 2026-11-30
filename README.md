@@ -756,7 +756,7 @@ Governance validation has three states:
 
 WordPress validates the rules and JavaScript displays the results. Warnings leave the editor payload unchanged and the preview available.
 
-![VIP Block Governance settings showing successful validation, rule previews for different user roles and post types, and a JSON error that points to a trailing comma on line 6](docs/assets/vip-governance-admin-settings-animation.gif)
+![Admin setting in action](docs/assets/vip-governance-admin-settings-animation.gif)
 
 ## Endpoints
 
