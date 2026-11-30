@@ -102,9 +102,9 @@ The plugin exposes `VIP_GOVERNANCE` to the block editor with:
 
 Only the first matching rule of each type is used. A role rule replaces fields it defines from a matching post-type rule; omitted fields retain the post-type value. The default rule is then added to the selected non-default values. Schema: `https://api.wpvip.com/schemas/plugins/governance.json`
 
-### Wildcard Limitation
+### Wildcard Parents
 
-`allowedBlocks` is not respected when a parent `blockSettings` uses a wildcard key. Specify `allowedBlocks` on individual parent blocks instead.
+`allowedBlocks` supports exact and wildcard parent paths. The deepest matching path with a child list wins. At equal depths, compare keys from the immediate parent outward, preferring exact names, then namespace wildcards, then `*`. See README Wildcards for details.
 
 ## PHP Filters (Hooks)
 

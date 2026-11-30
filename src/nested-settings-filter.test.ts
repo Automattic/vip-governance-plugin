@@ -316,7 +316,7 @@ describe( 'nested settings filter', () => {
 		expect( lookups ).toBeLessThanOrEqual( 100 );
 	} );
 
-	it( 'preserves the documented wildcard limitation for parent allowedBlocks', () => {
+	it( 'keeps the exact settings resolver from reading lists under wildcard parents', () => {
 		expect(
 			getNestedSetting( [ 'core/group' ], 'allowedBlocks', {
 				'core/*': { allowedBlocks: [ 'core/paragraph' ] },
