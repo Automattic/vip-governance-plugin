@@ -7,6 +7,7 @@
 	"main": "build/index.js",
 	"files": [
 		"build/",
+		"docs/assets/",
 		"governance/",
 		"vendor/",
 		"vip-governance.php",
@@ -19,6 +20,7 @@
 		"@playwright/test": "^1.65.1",
 		"@types/jest": "^30.0.0",
 		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
 		"@wordpress/api-fetch": "^8.1.0",
 		"@wordpress/babel-preset-default": "^10.1.0",
 		"@wordpress/block-editor": "^20.0.0",
