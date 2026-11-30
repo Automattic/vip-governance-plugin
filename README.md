@@ -789,7 +789,7 @@ Governance validation has three states:
 
 WordPress validates the rules and JavaScript displays the results. Warnings leave the editor payload unchanged and the preview available.
 
-![Admin setting in action][settings-panel-example-gif]
+![Admin setting in action](docs/assets/vip-governance-admin-settings-animation.gif)
 
 ## Endpoints
 
@@ -889,7 +889,6 @@ Run both PHP and TypeScript unit tests with `npm test` after the isolated test e
 <!-- Links -->
 
 [playground-blueprint]: https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/Automattic/vip-governance-plugin/trunk/blueprint.json
-[settings-panel-example-gif]: https://github.com/automattic/vip-governance-plugin/blob/media/vip-governance-admin-settings-animation.gif
 [analytics-file]: governance/analytics.php
 [repo-governance-file-location]: governance-rules.json
 [repo-schema-location]: governance-schema.json

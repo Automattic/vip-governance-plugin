@@ -77,8 +77,10 @@ export function SettingsApp( settings: SettingsData ) {
 		Object.entries( labels ).map( ( [ value, label ] ) => ( { value, label } ) );
 
 	let validationStatus: 'error' | 'warning' | 'success' = 'success';
+	let validationMessage: string = __( 'Rules loaded successfully.', 'vip-governance' );
 	if ( settings.warnings.length ) {
 		validationStatus = 'warning';
+		validationMessage = __( 'Rules loaded with warnings:', 'vip-governance' );
 	}
 	if ( settings.error ) {
 		validationStatus = 'error';
@@ -95,25 +97,34 @@ export function SettingsApp( settings: SettingsData ) {
 	return (
 		<div className="vip-governance-settings">
 			<PanelBody title={ __( 'Plugin Settings', 'vip-governance' ) }>
-				<CheckboxControl
-					__nextHasNoMarginBottom
-					label={ __( 'Enable governance', 'vip-governance' ) }
-					help={ __( 'Enable block editor governance rules for all users.', 'vip-governance' ) }
-					checked={ enabled }
-					onChange={ setEnabled }
-					name="vip-governance[is-enabled]"
-					value="yes"
-				/>
-				<Button variant="primary" type="submit">
-					{ __( 'Save Changes', 'vip-governance' ) }
-				</Button>
+				{ ( { opened } ) => (
+					<>
+						{ /* Keep the checkbox in the form when the panel is collapsed. */ }
+						<div hidden={ ! opened }>
+							<CheckboxControl
+								__nextHasNoMarginBottom
+								label={ __( 'Enable governance', 'vip-governance' ) }
+								help={ __(
+									'Enable block editor governance rules for all users.',
+									'vip-governance'
+								) }
+								checked={ enabled }
+								onChange={ setEnabled }
+								name="vip-governance[is-enabled]"
+								value="yes"
+							/>
+						</div>
+						<div className="vip-governance-settings-actions">
+							<Button variant="primary" type="submit">
+								{ __( 'Save Changes', 'vip-governance' ) }
+							</Button>
+						</div>
+					</>
+				) }
 			</PanelBody>
 			<PanelBody title={ __( 'Governance Rules Validation', 'vip-governance' ) }>
 				<Notice status={ validationStatus } isDismissible={ false }>
-					{ settings.error ||
-						( settings.warnings.length
-							? __( 'Rules loaded with warnings:', 'vip-governance' )
-							: __( 'Rules loaded successfully.', 'vip-governance' ) ) }
+					{ settings.error ? <pre tabIndex={ 0 }>{ settings.error }</pre> : validationMessage }
 					{ settings.warnings.map( ( warning, index ) => (
 						<p key={ index }>{ warning }</p>
 					) ) }
