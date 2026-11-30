@@ -160,11 +160,8 @@ class InitGovernance {
 		} catch ( Throwable ) {
 			// This is an unexpected exception. Record error for follow-up with WPVIP customers.
 			Analytics::record_error();
-			trigger_error(
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The loading stage is a fixed literal.
-				sprintf( 'VIP Block Governance could not load its rules due to an unexpected error (%s).', $loading_stage ),
-				E_USER_WARNING
-			);
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The loading stage is a fixed literal.
+			error_log( sprintf( 'VIP Block Governance could not load its rules due to an unexpected error (%s).', $loading_stage ) );
 
 			$governance_error = __( 'Governance rules could not be loaded due to a plugin error.', 'vip-governance' );
 		}

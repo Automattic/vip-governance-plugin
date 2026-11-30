@@ -4,6 +4,7 @@ export { doesBlockNameMatchBlockWildcard, isBlockAllowedByBlockWildcards } from 
 import { doesBlockNameMatchBlockWildcard, isBlockAllowedByBlockWildcards } from './block-matching';
 import { getNestedAllowedBlocks } from './nested-settings-filter';
 
+import type { BlockWildcardMatch } from './block-matching';
 import type { BlockName, GovernanceRules } from './types';
 
 const DEFAULT_CORE_BLOCK_LIST: Readonly< Record< BlockName, readonly BlockName[] > > = {
@@ -26,7 +27,8 @@ const DEFAULT_CORE_BLOCK_LIST: Readonly< Record< BlockName, readonly BlockName[]
 export function isBlockAllowedInHierarchy(
 	blockName: BlockName,
 	parentBlockNames: BlockName[],
-	governanceRules: GovernanceRules
+	governanceRules: GovernanceRules,
+	matchWildcard: BlockWildcardMatch = doesBlockNameMatchBlockWildcard
 ): boolean {
 	const isInCascadingMode = applyFilters(
 		'vip_governance__is_block_allowed_in_hierarchy',
@@ -57,10 +59,10 @@ export function isBlockAllowedInHierarchy(
 	}
 
 	return (
-		isBlockAllowedByBlockWildcards( blockName, allowedBlocks ) ||
+		isBlockAllowedByBlockWildcards( blockName, allowedBlocks, matchWildcard ) ||
 		wildcardParentCandidates.some( rule => {
 			try {
-				return doesBlockNameMatchBlockWildcard( blockName, rule );
+				return matchWildcard( blockName, rule );
 			} catch ( error ) {
 				// Newly active child lists can contain patterns that never compiled before.
 				if ( error instanceof SyntaxError ) {

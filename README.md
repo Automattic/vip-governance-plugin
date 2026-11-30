@@ -94,6 +94,8 @@ The runtime parser distinguishes fatal configuration failures from problems that
 - Safe corrections include converting string list values to arrays, removing invalid or duplicate list entries, removing unsupported features and properties, and retaining valid portions of `blockSettings`.
 - Repairs and dropped rules are reported as ordinal warnings on the settings page, such as `3rd rule: removed 1 invalid allowedBlocks value.` These warnings are not passed to the block editor as errors.
 
+Non-object entries in `color.palette` or `color.palette.theme` are flagged by rule and index and kept as-is.
+
 Valid configurations are preserved and applied normally. If a mixture of valid and invalid rules is supplied, the valid rules continue to apply after the invalid portions are repaired or dropped. If nothing usable remains, the editor receives a permissive fallback that allows all blocks, the code editor, and block locking. The REST v1 combined-rules endpoint continues to return an empty array for that case.
 
 Non-default rule types are combined with the default rule to avoid needless repetition. Matching non-default rules have the following ascending priority:
@@ -474,6 +476,8 @@ With this rule set, the following rules will apply:
 - Support for `color.duotone` has not been implemented.
 - Currently, the plugin is restricted to the post editor only and won't work on other pages like site-editor, widgets, etc.
 - In WordPress 6.8 and 6.9, the main block inserter can show blocks that governance will not allow. Attempting to insert one is still rejected and displays a snackbar notice. WordPress 7.0 and later filter those unavailable blocks from the inserter again, following the [Gutenberg 22.4 inserter fix][gutenberg-22-4].
+- Preset CSS from a namespace wildcard such as `audit/*` can affect blocks outside that namespace. For example, it can change a heading that uses the same color preset slug. Use explicit block rules to avoid the broad wildcard selector. Nested blocks can still inherit CSS preset variables from their parent.
+- A preset defined only in a role rule can appear in the editor but lose its intended styling in published content. For example, an anonymous reader may see a heading in the default text color if the preset's CSS variable is missing. For colors that should appear consistently in published content, define the preset in the site's `theme.json` and use the same slug and value in governance rules.
 
 ## Code Filters
 

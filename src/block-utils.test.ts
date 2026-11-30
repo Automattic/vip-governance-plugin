@@ -1,5 +1,6 @@
 import { applyFilters } from '@wordpress/hooks';
 
+import { BlockWildcardMatcher } from './block-matching';
 import {
 	doesBlockNameMatchBlockWildcard,
 	isBlockAllowedByBlockWildcards,
@@ -124,6 +125,25 @@ describe( 'blockUtils', () => {
 
 			expect( isBlockAllowedInHierarchy( 'core/heading', [ 'core/group' ], nested ) ).toBe( true );
 			expect( isBlockAllowedInHierarchy( 'core/image', [ 'core/group' ], nested ) ).toBe( false );
+		} );
+
+		it( 'uses the editor matcher for child lists selected through a wildcard parent', () => {
+			const { match } = new BlockWildcardMatcher();
+			const matchWildcard = jest.fn( match );
+			const nested = {
+				allowedBlocks: [],
+				blockSettings: {
+					'core/*': { allowedBlocks: [ 'core/**', 'acme/*' ] },
+				},
+			};
+
+			expect(
+				isBlockAllowedInHierarchy( 'acme/image', [ 'core/group' ], nested, matchWildcard )
+			).toBe( true );
+			expect( matchWildcard.mock.calls ).toEqual( [
+				[ 'acme/image', 'core/**' ],
+				[ 'acme/image', 'acme/*' ],
+			] );
 		} );
 
 		it( 'preserves legacy wildcard matching for exact and root lists', () => {
@@ -490,6 +510,20 @@ describe( 'blockUtils', () => {
 			expect( () => doesBlockNameMatchBlockWildcard( 'core/heading', 'core/**' ) ).toThrow(
 				SyntaxError
 			);
+		} );
+
+		it( 'returns fresh legacy match arrays when reusing a compiled expression', () => {
+			const matcher = new BlockWildcardMatcher();
+			const rule = 'core/(head)*';
+			const name = 'prefix/core/heading';
+			const uncached = doesBlockNameMatchBlockWildcard( name, rule );
+			const first = matcher.match( name, rule );
+			const second = matcher.match( name, rule );
+
+			expect( first ).toEqual( uncached );
+			expect( second ).toEqual( uncached );
+			expect( second ).not.toBe( first );
+			expect( matcher.match( 'example/heading', rule ) ).toBeNull();
 		} );
 
 		it( 'should return true if the block name matches any of the rules', () => {

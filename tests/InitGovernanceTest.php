@@ -53,6 +53,30 @@ class InitGovernanceTest extends TestCase {
 		$this->assertTrue( wp_style_is( 'wpcomvip-governance', 'enqueued' ) );
 	}
 
+	public function test_load_css__recovers_when_the_host_converts_warnings_to_exceptions(): void {
+		add_filter(
+			'vip_governance__governance_rules_json',
+			static fn (): never => throw new \RuntimeException( 'Synthetic rule-loading failure.' )
+		);
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Simulate a host handler for this test.
+		set_error_handler(
+			static fn (): never => throw new \ErrorException( 'Test handler converted a PHP warning.', 0, E_USER_WARNING ),
+			E_USER_WARNING
+		);
+
+		try {
+			InitGovernance::load_css();
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertSame(
+			'Governance rules could not be loaded due to a plugin error.',
+			InitGovernance::$governance_configuration['error']
+		);
+		$this->assertTrue( wp_style_is( 'wpcomvip-governance', 'enqueued' ) );
+	}
+
 	public function test_load_css__with_no_usable_rules__uses_compatibility_safe_fallback_without_error(): void {
 		add_filter(
 			'vip_governance__governance_rules_json',
