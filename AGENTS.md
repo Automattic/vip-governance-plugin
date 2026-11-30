@@ -104,7 +104,7 @@ Only the first matching rule of each type is used. A role rule replaces fields i
 
 ### Wildcard Parents
 
-`allowedBlocks` supports wildcard parent paths as a fallback to exact child lists. See README Wildcards for precedence.
+`allowedBlocks` supports exact and wildcard parent paths. The deepest matching path with a child list wins. At equal depths, compare keys from the immediate parent outward, preferring exact names, then namespace wildcards, then `*`. See README Wildcards for details.
 
 ## PHP Filters (Hooks)
 

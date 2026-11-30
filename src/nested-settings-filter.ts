@@ -150,10 +150,6 @@ export function getNestedAllowedBlocks(
 	parentBlockNames: BlockName[],
 	settings: BlockSettings
 ): { allowedBlocks: BlockName[]; usesWildcardParent: boolean } {
-	const { value } = getNestedSetting( parentBlockNames, ALLOWED_BLOCKS_KEY, settings );
-	if ( isAllowedBlocksList( value ) ) {
-		return { allowedBlocks: value, usesWildcardParent: false };
-	}
 	if ( parentBlockNames.length === 0 ) {
 		return { allowedBlocks: [], usesWildcardParent: false };
 	}
@@ -198,7 +194,10 @@ export function getNestedAllowedBlocks(
 			}
 		} );
 	}
-	return { allowedBlocks: best.allowedBlocks, usesWildcardParent: true };
+	return {
+		allowedBlocks: best.allowedBlocks,
+		usesWildcardParent: /[01]/.test( best.rank ),
+	};
 }
 
 /** Return block names from the current block through the root ancestor. */

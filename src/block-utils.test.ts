@@ -67,6 +67,39 @@ describe( 'blockUtils', () => {
 			expect( isBlockAllowedInHierarchy( 'core/heading', parents, nested ) ).toBe( false );
 		} );
 
+		it.each( [ 'acme/wrapper', 'acme/*', '*' ] )(
+			'uses the deeper child list for ancestor rule %s',
+			ancestor => {
+				const nested = {
+					allowedBlocks: [ 'core/paragraph' ],
+					blockSettings: {
+						'core/group': { allowedBlocks: [ 'core/heading' ] },
+						[ ancestor ]: { 'core/group': { allowedBlocks: [ 'core/image' ] } },
+					},
+				};
+				const parents = [ 'core/group', 'acme/wrapper' ];
+
+				expect( isBlockAllowedInHierarchy( 'core/image', parents, nested ) ).toBe( true );
+				expect( isBlockAllowedInHierarchy( 'core/heading', parents, nested ) ).toBe( false );
+				expect( isBlockAllowedInHierarchy( 'core/paragraph', parents, nested ) ).toBe( false );
+			}
+		);
+
+		it( 'preserves an empty exact child list over a wildcard at the same depth', () => {
+			const nested = {
+				allowedBlocks: [],
+				blockSettings: {
+					'core/group': { allowedBlocks: [ 'core/heading' ] },
+					'acme/*': { 'core/group': { allowedBlocks: [ 'core/image' ] } },
+					'acme/wrapper': { 'core/group': { allowedBlocks: [] } },
+				},
+			};
+			const parents = [ 'core/group', 'acme/wrapper' ];
+
+			expect( isBlockAllowedInHierarchy( 'core/image', parents, nested ) ).toBe( false );
+			expect( isBlockAllowedInHierarchy( 'core/heading', parents, nested ) ).toBe( false );
+		} );
+
 		it( 'uses the existing later-match tie-break for equally specific ancestor paths', () => {
 			const nested = {
 				allowedBlocks: [],

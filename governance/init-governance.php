@@ -133,6 +133,7 @@ class InitGovernance {
 		$governance_error          = false;
 		$governance_rules_for_user = [];
 		$nested_settings_and_css   = [];
+		$loading_stage             = 'rule-loading';
 
 		try {
 			$parsed_governance_rules = GovernanceUtilities::get_parsed_governance_rules();
@@ -140,22 +141,30 @@ class InitGovernance {
 			if ( is_wp_error( $parsed_governance_rules ) ) {
 				$governance_error = __( 'Governance rules could not be loaded.', 'vip-governance' );
 			} else {
+				$loading_stage             = 'rule-resolution';
 				$governance_rules_for_user = empty( $parsed_governance_rules )
 					? self::get_permissive_governance_rules()
 					: GovernanceUtilities::get_rules_by_type( $parsed_governance_rules );
+				$loading_stage             = 'nested-settings';
 				$block_settings_for_user   = $governance_rules_for_user['blockSettings'];
 				$nested_settings_and_css   = NestedGovernanceProcessing::get_nested_settings_and_css( $block_settings_for_user );
+				$loading_stage             = 'block-locking';
 				BlockLocking::init( $governance_rules_for_user['allowedFeatures'] );
 
 				if ( ( time() % 10 ) === 0 ) {
 					// Sample results. Only send analytics on 10% of configuration loads.
+					$loading_stage = 'usage-analytics';
 					Analytics::record_usage();
 				}
 			}
 		} catch ( Throwable ) {
 			// This is an unexpected exception. Record error for follow-up with WPVIP customers.
 			Analytics::record_error();
-			trigger_error( 'VIP Block Governance could not load its rules due to an unexpected error.', E_USER_WARNING );
+			trigger_error(
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The loading stage is a fixed literal.
+				sprintf( 'VIP Block Governance could not load its rules due to an unexpected error (%s).', $loading_stage ),
+				E_USER_WARNING
+			);
 
 			$governance_error = __( 'Governance rules could not be loaded due to a plugin error.', 'vip-governance' );
 		}

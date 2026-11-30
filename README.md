@@ -128,9 +128,8 @@ An `allowedBlocks` list under a wildcard parent used to be ignored. It now appli
 
 To allow only Paragraph in Group, add `"core/group": { "allowedBlocks": ["core/paragraph"] }` alongside `core/*` and use [restrictive mode](#vip_governance__is_block_allowed_in_hierarchy). With the default cascading mode, the root list still applies inside Group.
 
-- An exact parent path wins, even if its merged child list is empty.
-- For wildcard paths, the deepest match wins. At the same depth, compare names from the immediate parent outward: exact name, then namespace wildcard, then `*`. The later match wins any remaining tie.
-- Invalid child patterns in a wildcard list are skipped. WordPress containment rules and structural child allowances still apply.
+- The deepest matching path with a child list wins, including an empty list. At the same depth, compare names from the immediate parent outward: exact name, then namespace wildcard, then `*`. The later match wins any remaining tie.
+- Child-list entries containing `*` use the plugin’s existing substring matching. For example, a child entry of `core/*` can also match `acme-core/example`. Invalid child patterns in lists selected through a wildcard parent are skipped. WordPress containment rules and structural child allowances still apply.
 
 ### Quick Start
 
