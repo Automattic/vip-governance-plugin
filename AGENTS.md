@@ -12,12 +12,12 @@ This WordPress plugin governs block insertion, block settings, and editor featur
 - Preserve insertion, editing, styling, and feature behavior for existing rule files. Before changing rule parsing or matching, compare realistic configurations against the old behavior and check every caller. Keep legacy compatibility tests and add coverage for the specific issue. Obtain explicit approval before fixing a security or scanning alert in a way that changes supported behavior.
 - The first matching role and post-type rules are selected. Fields provided by the role rule replace the corresponding post-type fields. Omitted role fields retain their post-type values. The default rule is then added to the selected values.
 - Block insertion is opt-in. Keep `core/paragraph` available in default rules because the editor uses it as an insertion primitive. The bundled fallback allows all blocks and supported features. On WordPress 6.8 and newer, disallowed blocks can still appear in the inserter and be rejected on insertion.
-- Nested `allowedBlocks` has special wildcard behavior. Check the hierarchy tests before changing precedence or broadening what a wildcard matches.
+- Use explicit parent block keys for nested `allowedBlocks`. See the [rule examples in the README](README.md) and check the hierarchy tests before changing wildcard matching or precedence.
 - Before modifying nested CSS, read `NESTED-GOVERNANCE.md` and prefer supported WordPress APIs. Avoid production reflection for protected helpers. Compare changes with `WP_Theme_JSON` in WordPress 6.8 and other supported versions, document intentional differences, and run the characterization and core-parity tests before and after. Get explicit approval for output changes caused by a core update.
 
 ## Development and verification
 
-Use Node.js 24, PHP 8.2+, Composer, and Docker. Run `npm ci` for JavaScript and production Composer dependencies, then `composer install` for PHP development tools. Run `npx wp-env start` for the local WordPress test environment.
+Use Node.js 24, PHP 8.2+, Composer, and Docker. Run `npm ci` for JavaScript and production Composer dependencies, then `composer install` for PHP development tools. Start WordPress with `npx wp-env start --config=.wp-env.test.json` to mount the test rules and use the port Playwright expects. See the [README development guide](README.md#development) for browser installation and the full test setup.
 
 | Check                   | Command                   |
 | ----------------------- | ------------------------- |
