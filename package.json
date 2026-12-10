@@ -1,12 +1,13 @@
 {
 	"name": "vip-governance",
-	"version": "1.0.20",
+	"version": "1.0.21",
 	"description": "This is a plugin adding additional governance capabilities to the block editor.",
 	"private": true,
 	"author": "WPVIP",
 	"main": "build/index.js",
 	"files": [
 		"build/",
+		"docs/assets/",
 		"governance/",
 		"vendor/",
 		"vip-governance.php",
@@ -19,6 +20,7 @@
 		"@playwright/test": "^1.65.1",
 		"@types/jest": "^30.0.0",
 		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
 		"@wordpress/api-fetch": "^8.1.0",
 		"@wordpress/babel-preset-default": "^10.1.0",
 		"@wordpress/block-editor": "^20.0.0",

@@ -179,6 +179,7 @@ class InitGovernance {
 		$governance_error          = false;
 		$governance_rules_for_user = [];
 		$nested_settings_and_css   = [];
+		$loading_stage             = 'rule-loading';
 
 		try {
 			$parsed_governance_rules = GovernanceUtilities::get_parsed_governance_rules();
@@ -186,6 +187,7 @@ class InitGovernance {
 			if ( is_wp_error( $parsed_governance_rules ) ) {
 				$governance_error = __( 'Governance rules could not be loaded.', 'vip-governance' );
 			} else {
+				$loading_stage             = 'rule-resolution';
 				$context                   = self::$editor_context?->name;
 				$post_type                 = null === $context || 'core/edit-post' === $context ? ( self::$editor_context?->post?->post_type ?? '' ) : null;
 				$governance_rules_for_user = empty( $parsed_governance_rules )
@@ -203,20 +205,22 @@ class InitGovernance {
 
 				$governance_rules_for_user['allowedBlocks'] = array_merge( $allowed_blocks, array_diff( $editor_blocks, $allowed_blocks ) );
 
+				$loading_stage           = 'nested-settings';
 				$nested_settings_and_css = NestedGovernanceProcessing::get_nested_settings_and_css( $governance_rules_for_user['blockSettings'] );
+				$loading_stage           = 'block-locking';
 				BlockLocking::init( $governance_rules_for_user['allowedFeatures'] );
 
 				if ( ( time() % 10 ) === 0 ) {
 					// Sample results. Only send analytics on 10% of configuration loads.
+					$loading_stage = 'usage-analytics';
 					Analytics::record_usage();
 				}
 			}
-		} catch ( Throwable $throwable ) {
+		} catch ( Throwable ) {
 			// This is an unexpected exception. Record error for follow-up with WPVIP customers.
 			Analytics::record_error();
-			// ToDo: Log the error to QueryMonitor instead of doing this.
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( $throwable->getMessage() );
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The loading stage is a fixed literal.
+			error_log( sprintf( 'VIP Block Governance could not load its rules due to an unexpected error (%s).', $loading_stage ) );
 
 			$governance_error = __( 'Governance rules could not be loaded due to a plugin error.', 'vip-governance' );
 		}

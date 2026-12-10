@@ -1,5 +1,6 @@
 import { doesBlockNameMatchBlockWildcard } from './block-matching';
 
+import type { BlockWildcardMatch } from './block-matching';
 import type { BlockEditorSelectors, BlockName, BlockSettings, ClientId } from './types';
 
 const ALLOWED_BLOCKS_KEY = 'allowedBlocks';
@@ -14,12 +15,14 @@ interface ResolveForBlockNamesOptions {
 	defaultValue: unknown;
 	path: string;
 	rules: NestedSettingRules;
+	matchWildcard?: BlockWildcardMatch;
 }
 
 interface ResolveNestedSettingOptions
-	extends Omit< ResolveForBlockNamesOptions, 'blockNames' >, BlockEditorSelectors {
+	extends Omit< ResolveForBlockNamesOptions, 'blockNames' | 'rules' >, BlockEditorSelectors {
 	clientId: ClientId;
 	currentBlockName?: BlockName;
+	rules?: NestedSettingRules | null;
 }
 
 export interface NestedSettingResult {
@@ -131,6 +134,75 @@ export function getNestedSetting(
 	return result;
 }
 
+function isAllowedBlocksList( value: unknown ): value is BlockName[] {
+	return Array.isArray( value ) && value.every( item => typeof item === 'string' );
+}
+
+function parentRuleKeys( blockName: BlockName ): BlockName[] {
+	return [ '*', `${ blockName.split( '/' )[ 0 ] }/*`, blockName ];
+}
+
+function ranksAtLeastAsHigh( rank: string, otherRank: string ): boolean {
+	return (
+		rank.length > otherRank.length || ( rank.length === otherRank.length && rank >= otherRank )
+	);
+}
+
+/** Resolve an insertion/editing list without changing visual setting precedence. */
+export function getNestedAllowedBlocks(
+	parentBlockNames: BlockName[],
+	settings: BlockSettings
+): { allowedBlocks: BlockName[]; usesWildcardParent: boolean } {
+	if ( parentBlockNames.length === 0 ) {
+		return { allowedBlocks: [], usesWildcardParent: false };
+	}
+
+	// One digit per matched level, nearest parent first. Higher digits mean more specific keys.
+	let candidates = new Map< BlockSettings, string >( [ [ settings, '' ] ] );
+	for ( let index = parentBlockNames.length - 1; index > 0; index-- ) {
+		const keys = parentRuleKeys( parentBlockNames[ index ] );
+		const next = new Map< BlockSettings, string >();
+		const remember = ( branch: BlockSettings, rank: string ) => {
+			const previousRank = next.get( branch );
+			if ( previousRank === undefined || ranksAtLeastAsHigh( rank, previousRank ) ) {
+				// Retain the exact resolver's later-match order on ties.
+				next.delete( branch );
+				next.set( branch, rank );
+			}
+		};
+		for ( const [ branch, rank ] of candidates ) {
+			keys.forEach( ( key, specificity ) => {
+				const nested = branch[ key ];
+				if ( isRecord( nested ) ) {
+					remember( nested, specificity + rank );
+				}
+			} );
+			remember( branch, rank );
+		}
+		candidates = next;
+	}
+
+	const keys = parentRuleKeys( parentBlockNames[ 0 ] );
+	let best = { rank: '', allowedBlocks: [] as BlockName[] };
+	for ( const [ branch, rank ] of candidates ) {
+		keys.forEach( ( key, specificity ) => {
+			const nested = branch[ key ];
+			const allowedBlocks = isRecord( nested ) ? nested[ ALLOWED_BLOCKS_KEY ] : undefined;
+			const candidateRank = specificity + rank;
+			if (
+				isAllowedBlocksList( allowedBlocks ) &&
+				ranksAtLeastAsHigh( candidateRank, best.rank )
+			) {
+				best = { rank: candidateRank, allowedBlocks };
+			}
+		} );
+	}
+	return {
+		allowedBlocks: best.allowedBlocks,
+		usesWildcardParent: /[01]/.test( best.rank ),
+	};
+}
+
 /** Return block names from the current block through the root ancestor. */
 export function getBlockNamePath(
 	clientId: ClientId,
@@ -154,6 +226,7 @@ export function resolveSettingForBlockNames( {
 	defaultValue,
 	path,
 	rules,
+	matchWildcard = doesBlockNameMatchBlockWildcard,
 }: ResolveForBlockNamesOptions ): unknown {
 	const currentBlockName = blockNames[ 0 ];
 
@@ -169,7 +242,7 @@ export function resolveSettingForBlockNames( {
 		if (
 			blockPattern.includes( '*' ) &&
 			settingPaths.has( path ) &&
-			doesBlockNameMatchBlockWildcard( currentBlockName, blockPattern )
+			matchWildcard( currentBlockName, blockPattern )
 		) {
 			const normalizedBlockNames = [ ...blockNames ];
 			normalizedBlockNames[ 0 ] = blockPattern;
@@ -191,11 +264,17 @@ export function resolveNestedSetting( {
 	getBlockParents,
 	path,
 	rules,
+	matchWildcard,
 }: ResolveNestedSettingOptions ): unknown {
+	if ( ! rules || rules.pathsByBlock.size === 0 ) {
+		return defaultValue;
+	}
+
 	return resolveSettingForBlockNames( {
 		blockNames: getBlockNamePath( clientId, getBlockParents, getBlockName, currentBlockName ),
 		defaultValue,
 		path,
 		rules,
+		matchWildcard,
 	} );
 }

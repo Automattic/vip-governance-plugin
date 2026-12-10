@@ -87,7 +87,7 @@ Each rule can have any of the following properties.
 
 - `allowedFeatures`: This is an array of the features that are allowed in the block editor. This list will expand with time, but we currently support two values: `codeEditor` (viewing the content of your post as code in the editor) and `lockBlocks` (ability to lock/unlock blocks that restrict movement/deletion). Use an empty array or omit the property when no optional features should be enabled by that rule.
 - `blockSettings`: These are specific settings related to the styling available for a block. They match the settings available in theme.json under the key `blocks`. The definition for that can be [found here][gutenberg-block-settings]. Unlike theme.json, you can nest these rules under a block name to apply different settings depending on the parent of a particular block.
-- `allowedBlocks`: These are the blocks allowed to be inserted into the block editor. You can also put `allowedBlocks` in an exact parent's `blockSettings`. In the default cascading mode this adds child candidates to the root list; use restrictive hierarchy mode when the parent list must be exclusive.
+- `allowedBlocks`: Lists allowed blocks. Put it on the rule for the root list, or in `blockSettings` for [child blocks under an exact or wildcard parent](#wildcards).
 
 #### Runtime Parsing
 
@@ -97,6 +97,8 @@ The runtime parser distinguishes fatal configuration failures from problems that
 - Individual rules with an invalid type or no usable settings are dropped without preventing other valid rules from loading.
 - Safe corrections include converting string list values to arrays, removing invalid or duplicate list entries, removing unsupported features and properties, and retaining valid portions of `blockSettings`.
 - Repairs and dropped rules are reported as ordinal warnings on the settings page, such as `3rd rule: removed 1 invalid allowedBlocks value.` These warnings are not passed to the block editor as errors.
+
+Non-object entries in `color.palette` or `color.palette.theme` are flagged by rule and index and kept as-is.
 
 Valid configurations are preserved and applied normally. If a mixture of valid and invalid rules is supplied, the valid rules continue to apply after the invalid portions are repaired or dropped. If nothing usable remains, the editor receives a permissive fallback that allows all blocks, the code editor, and block locking. The REST v1 combined-rules endpoint continues to return an empty array for that case.
 
@@ -109,66 +111,31 @@ Only the first matching rule of each type in file order is used. A matching role
 
 #### Wildcards
 
-The wildcard `*` can be used within `allowedBlocks` and within `blockSettings` to target more than 1 block. The intention is that it will limit repeated rules, and allow greater flexibility in controlling the editor experience.
+Use `core/*` to match Core blocks and `*` to match any block. See the [wildcard starter rules](#default-wildcard-rule-set) for styling examples.
 
-For an example of this feature, [refer to the example file here](#default-wildcard-rule-set).
-
-Note: `allowedBlocks` are not respected when a parent `blockSettings` also has a wildcard. For example, this will not work:
-
-##### ❌ Using `allowedBlocks` under a parent wildcard:
-
-```js
-{
-  "$schema": "https://api.wpvip.com/schemas/plugins/governance.json",
-  "version": "1.0.0",
-  "rules": [
-    {
-      "type": "default",
-      "allowedFeatures": [ "codeEditor", "lockBlocks" ],
-      "allowedBlocks": [ "core/*" ],
-      "blockSettings": {
-        "core/*": {
-          "allowedBlocks": [ "core/paragraph", "core/heading" ],  // ← Not allowed under "core/*"
-          "color": {
-            "text": true,
-          }
-        }
-      }
-    }
-  ]
-}
-```
-
-Instead, only apply block settings to wildcards, and specify `allowedBlocks` to individual parent blocks:
-
-##### ✅ Using `allowedBlocks` under defined blocks:
+An `allowedBlocks` list under a wildcard parent used to be ignored. It now applies to insertion and editing. In this example, Heading is allowed inside Group through `core/*` and is unavailable at the post root.
 
 ```json
 {
-  "$schema": "https://api.wpvip.com/schemas/plugins/governance.json",
   "version": "1.0.0",
   "rules": [
     {
       "type": "default",
-      "allowedFeatures": [ "codeEditor", "lockBlocks" ],
-      "allowedBlocks": [ "core/*" ],
+      "allowedBlocks": ["core/paragraph", "core/group"],
       "blockSettings": {
         "core/*": {
-          "color": {
-            "text": true
-          }
-        },
-        "core/quote": {
-          "allowedBlocks": [ "core/paragraph", "core/heading" ]
-        },
-        "core/media-text": {
-          "allowedBlocks": [ "core/paragraph", "core/heading" ]
+          "allowedBlocks": ["core/paragraph", "core/heading", "core/image"]
         }
       }
     }
   ]
 }
 ```
+
+To allow only Paragraph in Group, add `"core/group": { "allowedBlocks": ["core/paragraph"] }` alongside `core/*` and use [restrictive mode](#vip_governance__is_block_allowed_in_hierarchy). With the default cascading mode, the root list still applies inside Group.
+
+- The deepest matching path with a child list wins, including an empty list. At the same depth, compare names from the immediate parent outward: exact name, then namespace wildcard, then `*`. The later match wins any remaining tie.
+- Child-list entries containing `*` use the plugin’s existing substring matching. For example, a child entry of `core/*` can also match `acme-core/example`. Invalid child patterns in lists selected through a wildcard parent are skipped. WordPress containment rules and structural child allowances still apply.
 
 ### Quick Start
 
@@ -511,6 +478,8 @@ With this rule set, the following rules will apply:
     It is possible to disable `core/paragraph` blocks for a role if it makes sense for your workflow but keep in mind these limitations when doing so.
 
 - In WordPress 6.8 and 6.9, the main block inserter can show blocks that governance will not allow. Attempting to insert one is still rejected and displays a snackbar notice. WordPress 7.0 and later filter those unavailable blocks from the inserter again, following the [Gutenberg 22.4 inserter fix][gutenberg-22-4].
+- Preset CSS from a namespace wildcard such as `audit/*` can affect blocks outside that namespace. For example, it can change a heading that uses the same color preset slug. Use explicit block rules to avoid the broad wildcard selector. Nested blocks can still inherit CSS preset variables from their parent.
+- A preset defined only in a role rule can appear in the editor but lose its intended styling in published content. For example, an anonymous reader may see a heading in the default text color if the preset's CSS variable is missing. For colors that should appear consistently in published content, define the preset in the site's `theme.json` and use the same slug and value in governance rules.
 
 ## Code Filters
 
@@ -787,15 +756,15 @@ Governance validation has three states:
 - `⚠️ Rules loaded with warnings`: Usable rules continue to apply. Rule-level warnings identify the rule ordinal and, where relevant, the nested property path.
 - `✅ Rules loaded successfully`: The configuration loaded without any corrections.
 
-Warnings are escaped and displayed only on this server-rendered validation page. They do not change the editor-side `VIP_GOVERNANCE` payload. The combined-rules preview remains available when warnings exist.
+WordPress validates the rules and JavaScript displays the results. Warnings leave the editor payload unchanged and the preview available.
 
-![Admin setting in action][settings-panel-example-gif]
+![Admin setting in action](docs/assets/vip-governance-admin-settings-animation.gif)
 
 ## Endpoints
 
 ### `vip-governance/v1/rules`
 
-This endpoint returns effective rules for an optional role and/or post type. The settings page uses it only for the combined-rules preview; settings validation and parser warnings are rendered separately on the server. It is available only to users with the `manage_options` capability.
+This endpoint returns effective rules for an optional role and/or post type. The settings page uses it only for the combined-rules preview. It is available only to users with the `manage_options` capability.
 
 Pass `role` and `postType` as query parameters. Each is optional, and supplied values must name a registered WordPress role or post type. If `role` is omitted, resolution uses the authenticated user's roles:
 
@@ -889,7 +858,6 @@ Run both PHP and TypeScript unit tests with `npm test` after the isolated test e
 <!-- Links -->
 
 [playground-blueprint]: https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/Automattic/vip-governance-plugin/trunk/blueprint.json
-[settings-panel-example-gif]: https://github.com/automattic/vip-governance-plugin/blob/media/vip-governance-admin-settings-animation.gif
 [analytics-file]: governance/analytics.php
 [repo-governance-file-location]: governance-rules.json
 [repo-schema-location]: governance-schema.json
