@@ -31,6 +31,7 @@ Use Node.js 24, PHP 8.2+, Composer, and Docker. Run `npm ci` for JavaScript and 
 | Editor end-to-end tests | `npx playwright test`     |
 
 - PHP tests live in `tests/`, Jest tests next to their source, and Playwright specs in `tests/e2e/`. E2E setup uses the private test rules and a disposable admin session. Keep generated authentication state out of version control.
+- wp-env mounts the plugin under its checkout folder name, and the Composer test scripts assume `vip-governance-plugin`. In a checkout with another folder name, such as a worktree, start wp-env from that folder and run PHPUnit with `npx wp-env run cli --config=.wp-env.test.json --env-cwd=wp-content/plugins/<folder> ./vendor/bin/phpunit -c phpunit.xml.dist`, using `-c tests/phpunit/multisite.xml` for multisite.
 - CI checks PHP 8.2 through 8.5 against WordPress 6.8 and current WordPress, with Gutenberg coverage. Check the workflow files for the exact matrix.
 - Keep TypeScript on 6.x while the ESLint parser lacks 7.x support, and Babel on 7.x while the WordPress preset requires it. Preserve the Jest adapter and explicit Jest dependencies. Review npm overrides when their parent packages change and run `npm audit` and `composer audit --locked` after dependency updates.
 - Follow the configured WordPress VIP PHPCS, ESLint, and Prettier rules. Build assets through the build command. Commit changes under `vendor/composer/` only when updating the production dependency bundle. The tracked pre-commit hook runs checks relevant to staged files.
