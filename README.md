@@ -83,6 +83,8 @@ Each rule can have any of the following properties.
 
 - `allowedFeatures`: This is an array of the features that are allowed in the block editor. This list will expand with time, but we currently support two values: `codeEditor` (viewing the content of your post as code in the editor) and `lockBlocks` (ability to lock/unlock blocks that restrict movement/deletion). Use an empty array or omit the property when no optional features should be enabled by that rule.
 - `blockSettings`: These are specific settings related to the styling available for a block. They match the settings available in theme.json under the key `blocks`. The definition for that can be [found here][gutenberg-block-settings]. Unlike theme.json, you can nest these rules under a block name to apply different settings depending on the parent of a particular block.
+
+  For example, to limit the theme duotone presets that Image offers, list the allowed presets (name, slug, and colors) in `blockSettings.core/image.color.duotone`. Define the same presets in `theme.json`, because WordPress renders saved duotone presets from the theme. Core's default and custom duotone options are separate settings, `color.defaultDuotone` and `color.customDuotone`.
 - `allowedBlocks`: Lists allowed blocks. Put it on the rule for the root list, or in `blockSettings` for [child blocks under an exact or wildcard parent](#wildcards).
 
 #### Runtime Parsing
@@ -473,8 +475,7 @@ With this rule set, the following rules will apply:
 
     It is possible to disable `core/paragraph` blocks for a role if it makes sense for your workflow but keep in mind these limitations when doing so.
 
-- Support for `color.duotone` has not been implemented.
-- Currently, the plugin is restricted to the post editor only and won't work on other pages like site-editor, widgets, etc.
+- Block insertion, block settings, and feature rules apply only in the post editor, not in the Site Editor, the Widgets editor, or other block editors. Preset CSS generated from the rules still loads wherever block styles load, including published content.
 - In WordPress 6.8 and 6.9, the main block inserter can show blocks that governance will not allow. Attempting to insert one is still rejected and displays a snackbar notice. WordPress 7.0 and later filter those unavailable blocks from the inserter again, following the [Gutenberg 22.4 inserter fix][gutenberg-22-4].
 - Preset CSS from a namespace wildcard such as `audit/*` can affect blocks outside that namespace. For example, it can change a heading that uses the same color preset slug. Use explicit block rules to avoid the broad wildcard selector. Nested blocks can still inherit CSS preset variables from their parent.
 - A preset defined only in a role rule can appear in the editor but lose its intended styling in published content. For example, an anonymous reader may see a heading in the default text color if the preset's CSS variable is missing. For colors that should appear consistently in published content, define the preset in the site's `theme.json` and use the same slug and value in governance rules.
